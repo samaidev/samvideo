@@ -84,8 +84,8 @@ func main() {
 	}
 	r.GET("/", serveIndex)
 	r.GET("/index.html", serveIndex)
-	r.GET("/web", func(c *gin.Context) { c.Redirect(http.StatusFound, "/") })
-	r.GET("/web/", func(c *gin.Context) { c.Redirect(http.StatusFound, "/") })
+	// 注意不能再显式注册 /web、/web/ —— gin 里与 StaticFS 的 /web/*filepath
+	// 通配冲突会直接 panic（构建秒死的元凶）。
 	r.StaticFS("/web", webui.HTTPFS())
 
 	addr := fmt.Sprintf("%s:%d", cfg.ListenHost, cfg.ListenPort)
