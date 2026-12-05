@@ -3,6 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 
@@ -10,6 +11,7 @@ import (
 	"samvideo/internal/config"
 	"samvideo/internal/task"
 	"samvideo/internal/utils"
+	"samvideo/internal/webui"
 
 	"github.com/gin-gonic/gin"
 )
@@ -69,13 +71,25 @@ func main() {
 	server := api.NewServer(cfg)
 	server.SetupRoutes(r)
 
-	// 静态文件服务 — Web UI
-	r.StaticFile("/", "./web/index.html")
-	r.Static("/web", "./web")
+	// [tray-menu v0.1.1] Web UI 内嵌进二进制：安装链路（面板 zip 解压、
+	// install.sh 的 tar.gz 只拷可执行文件）拿不到相对路径的 ./web，首页
+	// 404；内嵌后单文件即可用。
+	r.GET("/", func(c *gin.Context) {
+		c.FileFromFS("index.html", http.FS(webui.FS()))
+	})
+	r.StaticFS("/web", webui.HTTPFS())
 
 	addr := fmt.Sprintf("%s:%d", cfg.ListenHost, cfg.ListenPort)
-	if err := r.Run(addr); err != nil {
-		utils.LogError("failed to start server: %v", err)
-		os.Exit(1)
-	}
+	url := trayWebURL(cfg.ListenHost, cfg.ListenPort)
+	go func() {
+		if err := r.Run(addr); err != nil {
+			utils.LogError("failed to start server: %v", err)
+			os.Exit(1)
+		}
+	}()
+
+	// [tray-menu v0.1.1] 托盘常驻（参考 zagent）：Windows 纯 Win32 无 CGO；
+	// macOS/Linux 需 CGO；无 CGO 交叉构建退化为常驻进程（tray_other.go）。
+	// Windows 构建用 -H windowsgui：无控制台黑窗，只剩托盘。
+	runWithTray(url)
 }
