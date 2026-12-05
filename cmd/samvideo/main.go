@@ -74,9 +74,18 @@ func main() {
 	// [tray-menu v0.1.1] Web UI 内嵌进二进制：安装链路（面板 zip 解压、
 	// install.sh 的 tar.gz 只拷可执行文件）拿不到相对路径的 ./web，首页
 	// 404；内嵌后单文件即可用。
-	r.GET("/", func(c *gin.Context) {
-		c.FileFromFS("index.html", http.FS(webui.FS()))
-	})
+	serveIndex := func(c *gin.Context) {
+		b, err := webui.Index()
+		if err != nil {
+			c.String(http.StatusInternalServerError, "webui: %v", err)
+			return
+		}
+		c.Data(http.StatusOK, "text/html; charset=utf-8", b)
+	}
+	r.GET("/", serveIndex)
+	r.GET("/index.html", serveIndex)
+	r.GET("/web", func(c *gin.Context) { c.Redirect(http.StatusFound, "/") })
+	r.GET("/web/", func(c *gin.Context) { c.Redirect(http.StatusFound, "/") })
 	r.StaticFS("/web", webui.HTTPFS())
 
 	addr := fmt.Sprintf("%s:%d", cfg.ListenHost, cfg.ListenPort)

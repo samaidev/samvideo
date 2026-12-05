@@ -28,3 +28,9 @@ func FS() fs.FS {
 func HTTPFS() http.FileSystem {
 	return http.FS(FS())
 }
+
+// Index 首页字节。不能走 http.FileServer 的 FileFromFS——"/index.html" 会被
+// FileServer 规范化成 301 "./"（死循环），直接回字节最稳。
+func Index() ([]byte, error) {
+	return fs.ReadFile(webFS, "web/index.html")
+}
