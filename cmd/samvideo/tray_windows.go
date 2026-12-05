@@ -13,6 +13,7 @@ import (
 )
 
 var trayURL string
+var trayReady bool
 
 // runWithTray 启动托盘并阻塞（服务器已在 main 的 goroutine 里跑）。
 // Session 0（SSH/服务会话）没有托盘可挂：systray.Run 会失败并把 onTrayExit
@@ -36,6 +37,7 @@ func isDesktopEnvironment() bool {
 }
 
 func onTrayReady() {
+	trayReady = true
 	systray.SetIcon(trayIconICO)
 	systray.SetTooltip("SamVideo · " + trayURL)
 
@@ -59,6 +61,12 @@ func onTrayReady() {
 	_ = openBrowser(trayURL)
 }
 
+// onTrayExit 区分两种退出：用户点了「退出」（tray 已 ready → 真退）；
+// 托盘压根没挂上（SSH/无桌面会话，systray.Run 直接失败收场）→ 不能让
+// 进程陪葬，退常驻 headless 继续当服务器。
 func onTrayExit() {
-	os.Exit(0)
+	if trayReady {
+		os.Exit(0)
+	}
+	runHeadless(trayURL)
 }

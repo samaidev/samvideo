@@ -13,6 +13,7 @@ import (
 )
 
 var trayURL string
+var trayReady bool
 
 // runWithTray 启动托盘并阻塞（服务器已在 main 的 goroutine 里跑）。
 // linux 无 DISPLAY/WAYLAND（SSH 无 X 转发）挂不了 GTK 托盘：退常驻 headless。
@@ -27,6 +28,7 @@ func runWithTray(url string) {
 }
 
 func onTrayReady() {
+	trayReady = true
 	systray.SetIcon(trayIconPNG) // mac/linux 用 PNG
 	systray.SetTooltip("SamVideo · " + trayURL)
 
@@ -50,5 +52,8 @@ func onTrayReady() {
 }
 
 func onTrayExit() {
-	os.Exit(0)
+	if trayReady {
+		os.Exit(0)
+	}
+	runHeadless(trayURL)
 }
