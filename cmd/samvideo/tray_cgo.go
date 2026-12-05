@@ -7,6 +7,7 @@ package main
 
 import (
 	"os"
+	"runtime"
 
 	"fyne.io/systray"
 )
@@ -14,8 +15,14 @@ import (
 var trayURL string
 
 // runWithTray 启动托盘并阻塞（服务器已在 main 的 goroutine 里跑）。
+// linux 无 DISPLAY/WAYLAND（SSH 无 X 转发）挂不了 GTK 托盘：退常驻 headless。
 func runWithTray(url string) {
 	trayURL = url
+	if runtime.GOOS == "linux" &&
+		os.Getenv("DISPLAY") == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
+		runHeadless(url)
+		return
+	}
 	systray.Run(onTrayReady, onTrayExit)
 }
 

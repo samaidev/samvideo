@@ -6,6 +6,7 @@ package main
 
 import (
 	"fmt"
+	"log"
 	"os/exec"
 	"runtime"
 )
@@ -26,4 +27,10 @@ func openBrowser(url string) error {
 // trayWebURL 托盘「打开 Web UI」的地址：监听 0.0.0.0 也用 127.0.0.1 打开。
 func trayWebURL(host string, port int) string {
 	return fmt.Sprintf("http://127.0.0.1:%d", port)
+}
+
+// runHeadless 无桌面会话（SSH/服务会话）跑不了托盘：服务器照常，日志说明。
+func runHeadless(url string) {
+	log.Printf("[Tray] 无桌面会话（SSH/服务），托盘不可用，Web UI: %s", url)
+	select {} // 常驻到进程被杀
 }
