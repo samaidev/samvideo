@@ -48,43 +48,14 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
 
-      - name: Windows icon + version metadata (rsrc)
+      - name: Windows icon + manifest (rsrc)
         if: matrix.goos == 'windows'
         run: |
           go install github.com/akavel/rsrc@v0.10.2
-          V="${GITHUB_REF_NAME#v}"
-          # version.rc: CompanyName=samai.cc 统一品牌（task manager / explorer 显示）
-          cat > version.rc <<EOF
-          1 VERSIONINFO
-          FILEVERSION     $(echo $V | tr '.' ',')
-          PRODUCTVERSION  $(echo $V | tr '.' ',')
-          FILEOS          VOS_NT_WINDOWS32
-          FILETYPE        VFT_APP
-          {
-            BLOCK "StringFileInfo"
-            {
-              BLOCK "040904b0"
-              {
-                VALUE "CompanyName",      "samai.cc"
-                VALUE "FileDescription",  "SamVideo"
-                VALUE "FileVersion",      "$V"
-                VALUE "InternalName",     "samvideo"
-                VALUE "LegalCopyright",   "Copyright (c) 2026 samai.cc"
-                VALUE "OriginalFilename", "samvideo-windows-amd64.exe"
-                VALUE "ProductName",      "SamVideo"
-                VALUE "ProductVersion",   "$V"
-              }
-            }
-            BLOCK "VarFileInfo"
-            {
-              VALUE "Translation", 0x409, 1200
-            }
-          }
-          1 ICON "cmd/samvideo/assets/tray/samvideo.ico"
-          EOF
-          rsrc -manifest cmd/samvideo/assets/tray/app.exe.manifest -arch amd64 -o rsrc_windows.syso || \
-          rsrc -ico cmd/samvideo/assets/tray/samvideo.ico -arch amd64 -o rsrc_windows.syso
-          ls -la rsrc_windows.syso || true
+          "$(go env GOPATH)/bin/rsrc" \
+            -ico cmd/samvideo/assets/tray/samvideo.ico -arch amd64 \
+            -o cmd/samvideo/rsrc_windows_amd64.syso
+          ls -la cmd/samvideo/rsrc_windows_amd64.syso
 
       - name: Build
         env:
