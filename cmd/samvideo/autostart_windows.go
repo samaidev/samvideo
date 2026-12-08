@@ -12,7 +12,7 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-func winIsAutoStartEnabled() (bool, error) {
+func IsAutoStartEnabled() (bool, error) {
 	key, err := registry.OpenKey(registry.CURRENT_USER, winRegKeyPath, registry.QUERY_VALUE)
 	if err != nil {
 		return false, err
@@ -28,7 +28,11 @@ func winIsAutoStartEnabled() (bool, error) {
 	return strings.EqualFold(stored, exePath), nil
 }
 
-func winEnableAutoStart(exe string) error {
+func EnableAutoStart() error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
 	key, err := registry.OpenKey(registry.CURRENT_USER, winRegKeyPath, registry.SET_VALUE)
 	if err != nil {
 		return err
@@ -42,7 +46,7 @@ func winEnableAutoStart(exe string) error {
 	return key.SetStringValue(winRegValue, val)
 }
 
-func winDisableAutoStart() error {
+func DisableAutoStart() error {
 	key, err := registry.OpenKey(registry.CURRENT_USER, winRegKeyPath, registry.SET_VALUE)
 	if err != nil {
 		return err
