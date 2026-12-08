@@ -41,7 +41,7 @@ select{cursor:pointer}
 .btn-row{display:flex;gap:.5rem;align-items:center;margin-bottom:1.5rem}
 .progress-bar{width:100%;height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin:.5rem 0}
 .progress-fill{height:100%;background:linear-gradient(90deg,var(--green),#7bc043);transition:width .5s;border-radius:4px}
-.tabs{display:flex;gap:0;margin-bottom:1rem;border-bottom:2px solid var(--border)}
+.tabs{display:flex;flex-wrap:wrap;display:flex;gap:0;margin-bottom:1rem;border-bottom:2px solid var(--border)}
 .tab{padding:.5rem 1rem;cursor:pointer;font-size:.875rem;font-weight:600;color:var(--text-dim);border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .2s}
 .tab:hover{color:var(--text)}
 .tab.active{color:var(--accent);border-bottom-color:var(--accent)}
@@ -475,6 +475,80 @@ select{cursor:pointer}
 </div>
 <div class="toast" id="toast"></div>
 
+<script>
+
+/* ================= i18n runtime (v0.2.0) =================
+   zh 是源语言（HTML 即中文）；en 为运行时字典翻译。
+   机制：遍历文本节点 + placeholder/title/alt 属性做 zh->en 替换；
+   confirm/alert/showToast 动态文案经 T() 翻译；语言持久化 localStorage。
+   ========================================================= */
+const I18N_EN = {"(未配置)": "(not configured)", "AI 正在改写脚本...": "AI is rewriting the script...", "AI正在生成脚本，请稍候...": "AI is generating the script, please wait...", "LLM 大模型": "LLM Model", "‹ 上一页": "‹ Prev", "⏳ AI 改写中...": "⏳ AI rewriting...", "⏳ AI生成中...": "⏳ AI generating...", "⏳ 分析中...": "⏳ Analyzing...", "⏳ 生成中...": "⏳ Generating...", "▶ 高级设置": "▶ Advanced", "▼ 高级设置": "▼ Advanced", "⚠️ 进度已停滞较长时间，视频可能仍在后台编码中，请耐心等待": "⚠️ Progress has stalled; the video may still be encoding in the background, please wait", "✅ 分析完成！": "✅ Analysis complete!", "✅ 头像生成成功！": "✅ Portrait generated!", "✅ 脚本生成完成！": "✅ Script generated!", "✅ 连接成功！模型:": "✅ Connected! Model:", "✅ 连接成功！模型回复:": "✅ Connected! Model replied:", "✨ 生成视频脚本": "✨ Generate Script", "❌ 分析失败:": "❌ Analysis failed:", "❌ 改写失败:": "❌ Rewrite failed:", "❌ 生成失败:": "❌ Generation failed:", "❌ 网络错误:": "❌ Network error:", "❌ 连接失败:": "❌ Connection failed:", "」已创建": "」 created", "上传失败": "Upload failed", "上传头像": "Upload portrait", "上传成功": "Uploaded", "下一页": "Next", "下一页 ›": "Next ›", "下载": "Download", "下载视频": "Download video", "个": "items", "云健（男声）": "Yunjian (male)", "云希（男声）": "Yunxi (male)", "云扬（男声）": "Yunyang (male)", "任务历史": "Tasks", "任务已提交": "Task submitted", "任务已提交:": "Task submitted:", "使用": "Use", "使用AI视频生成模型，让数字主播对着镜头口播": "Use an AI video model to have a digital anchor present to camera", "例如：关键画面涉及股价数据时用红色高亮，政策名称用标签框": "e.g. highlight stock data in red, policy names in label boxes", "保存": "Save", "保存失败": "Save failed", "保存失败:": "Save failed:", "保存配置": "Save Config", "停止": "Stop", "停止失败": "Stop failed", "停止失败:": "Stop failed:", "全部": "All", "公开访问URL": "Public URL", "公开访问URL (数字人需要)": "Public URL (needed for digital human)", "共": "Total", "关闭": "Close", "兼容": "compatible", "分析原视频": "Analyze Video", "分析完成，请继续复刻": "Analysis done, continue cloning", "创建新模板": "New Template", "创建模板": "Create Template", "删除": "Delete", "删除失败": "Delete failed", "制作视频": "Make Video", "加载BGM失败": "Failed to load BGM", "加载任务失败": "Failed to load tasks", "加载图片失败": "Failed to load images", "加载失败": "Load failed", "加载模板失败": "Failed to load templates", "加载视频失败": "Failed to load videos", "加载配置失败": "Failed to load config", "原视频转录文本": "Original transcript", "取消": "Cancel", "启用数字人口播模式": "Enable digital-human narration mode", "图片 API Base URL": "Image API Base URL", "图片 API Key": "Image API Key", "图片尺寸": "Image size", "图片模型": "Image model", "图片素材": "Images", "处理中": "Processing", "复刻": "Clone", "大模型": "model", "大模型配置": "Model Config", "失败": "Failed", "头像上传成功": "Portrait uploaded", "头像描述（可选）": "Portrait description (optional)", "头像生成成功": "Portrait generated", "头像生成成功！": "Portrait generated!", "字幕": "Subtitles", "字幕来源": "Subtitle provider", "字幕设置": "Subtitles", "完成": "Done", "宽高比": "Aspect ratio", "已创建": "created", "已删除": "deleted", "已发送停止请求": "Stop request sent", "已取消": "Cancelled", "已完成": "Completed", "已应用模板": "Template applied", "已应用模板:": "Template applied:", "开启": "On", "提交失败": "Submit failed", "提交失败:": "Submit failed:", "播放": "Play", "播放速度": "Playback speed", "改写新脚本": "Rewrite Script", "改写脚本": "Rewrite script", "数字主播": "Anchors", "数字主播形象库": "Digital anchor gallery", "文生图": "text-to-image", "文生图模型": "Text-to-image model", "文生图配置": "Image Generation", "无": "None", "晓伊（女声）": "Xiaoyi (female)", "晓晓（女声）": "Xiaoxiao (female)", "暂无BGM素材": "No BGM assets yet", "暂无主播形象，请上传头像": "No anchor portraits yet, please upload one", "暂无任务": "No tasks yet", "暂无图片素材": "No images yet", "暂无头像，请上传": "No portraits yet, please upload", "暂无视频素材": "No videos yet", "未命名": "Untitled", "未知": "unknown", "未知错误": "Unknown error", "未配置)": "not configured)", "本地素材": "Local materials", "条，第": "items, page", "检查中": "Checking", "检查中...": "Checking...", "模型名称": "Model name", "模板「": "Template “", "模板列表": "Templates", "模板参数已保存并应用": "Template saved and applied", "模板名称": "Template name", "模板描述": "Template description", "横屏": "landscape", "正在下载视频并转录音频...": "Downloading video and transcribing audio...", "正在生成头像": "Generating portrait", "正在生成头像...": "Generating portrait...", "正在生成脚本，请稍候": "Generating script, please wait", "正方形": "square", "测试中...": "Testing...", "测试连接": "Test Connection", "淡入": "Fade in", "淡出": "Fade out", "点击「生成视频脚本」按钮，AI将根据主题自动生成脚本。也可以直接在此编辑。": "Click “Generate Script” and AI writes a script from the topic. You can also edit directly here.", "点击上传 MP3/WAV/M4A 文件": "Click to upload MP3/WAV/M4A files", "点击上传 MP4/MOV/AVI 视频": "Click to upload MP4/MOV/AVI videos", "点击上传 PNG/JPG/GIF/WebP 图片": "Click to upload PNG/JPG/GIF/WebP images", "点击上传主播头像照片": "Click to upload an anchor portrait photo", "片段时长(秒)": "Clip duration (s)", "生成中": "Processing", "生成失败": "Generation failed", "生成失败:": "Generation failed:", "生成头像": "Generate Portrait", "生成的新脚本（可编辑）": "AI-generated script (editable)", "生成视频": "Generate Video", "生成视频脚本": "Generate Script", "用此脚本生成视频": "Make video with this script", "留空则生成默认新闻主播头像，例如：年轻女性主播，职业装，微笑，演播室背景": "Leave empty for a default news-anchor portrait, e.g. young female anchor, business suit, smile, studio background", "确定要停止当前视频生成吗？": "Stop the current video generation?", "确认删除？": "Confirm delete?", "竖屏": "portrait", "简要描述模板用途": "Briefly describe the template", "类型": "Type", "粘贴视频链接（支持 TikTok / YouTube / Bilibili / 抖音等），AI 会下载原": "Paste a video link (TikTok / YouTube / Bilibili etc.); AI downloads the original", "素材库": "Materials", "素材来源": "Material source", "素材设置": "Materials", "编辑": "Edit", "编辑模板": "Edit Template", "编辑模板:": "Edit template:", "网络错误": "Network error", "网络错误:": "Network error:", "背景音乐": "BGM", "脚本为空": "Script is empty", "脚本已填入，点击生成视频即可": "Script filled in; click Generate Video", "脚本已生成，可以在此编辑": "Script generated; edit here", "脚本已生成，可编辑后制作视频": "Script generated; edit then make the video", "脚本生成后可在此编辑": "Edit the script here after generation", "脚本生成失败": "Script generation failed", "脚本生成失败:": "Script generation failed:", "脚本生成成功！": "Script generated!", "自动": "Auto", "自动（LLM分类）": "Auto (LLM classify)", "自定义模板": "Custom template", "视频 API Base URL": "Video API Base URL", "视频 API Key": "Video API Key", "视频主题": "Video topic", "视频制作要求": "Production requirements", "视频制作要求（可选）": "Production requirements (optional)", "视频复刻": "Video Clone", "视频并转录音频内容。": "video and transcribes the audio.", "视频播放": "Video Player", "视频模型": "Video model", "视频生成": "Create", "视频生成完成！": "Video generation complete!", "视频生成模型": "Video generation model", "视频生成模型配置": "Video Model", "视频生成配置": "Video Settings", "视频素材": "Videos", "视频脚本": "Script", "视频设置": "Video", "视频链接": "Video URL", "视频预览": "Preview", "语速": "Speech rate", "语音音色": "Voice", "请先输入视频主题": "Enter a video topic first", "请在 LLM配置 Tab 中完成配置后继续": "Finish the config in the LLM Config tab first", "请求失败": "Request failed", "请求失败:": "Request failed:", "请输入模板名称": "Enter a template name", "请输入视频主题": "Enter a video topic", "请输入视频链接": "Enter a video URL", "转场模式": "Transition", "转录文本为空": "Transcript is empty", "输入模板名称": "Enter template name", "输入视频主题，例如：人工智能改变未来生活": "Enter a topic, e.g. how AI changes future life", "输入视频制作要求，例如：关键页面涉及数据、名称、地址等敏感信息，要用局部半透明遮罩层显示关键数据和图标": "Enter production requirements, e.g. mask sensitive data/names/addresses with a translucent overlay", "选择/上传主播头像": "Choose/upload an anchor portrait", "选择模板参数": "Template parameters", "配置": "Config", "配置已保存": "Config saved", "配置检查": "Config check", "配置检查失败": "Config check failed", "配音/BGM": "Voice / BGM", "配音设置": "Voice", "重新开始": "Restart", "重置": "Reset", "随机": "Random", "随机选择": "Random pick", "音量": "Volume", "页": "pages", "高级设置": "Advanced", "默认": "Default", "🎨 生成头像": "🎨 Generate Portrait", "🎬 生成视频": "🎬 Generate Video", "🔄 AI 改写脚本": "🔄 AI Rewrite", "🔍 分析原视频": "🔍 Analyze Video", "OpenAI 兼容": "OpenAI compatible", "Edge TTS": "Edge TTS", "Whisper": "Whisper"};
+const I18N_REV = {};  // en -> zh（切回中文用）
+for (const [zh, en] of Object.entries(I18N_EN)) { if (en) I18N_REV[en] = zh; }
+
+function i18nLang(){ return localStorage.getItem('sv_lang') || 'zh'; }
+function T(s){
+  const l = i18nLang();
+  if (l === 'en') return (I18N_EN[s] !== undefined) ? I18N_EN[s] : s;
+  return (I18N_REV[s] !== undefined) ? I18N_REV[s] : s;
+}
+function translateNodeText(node, toEn){
+  const map = toEn ? I18N_EN : I18N_REV;
+  if (!node) return;
+  const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walker.nextNode())) {
+    const t = n.nodeValue.trim();
+    if (t && map[t] !== undefined) n.nodeValue = n.nodeValue.replace(t, map[t]);
+  }
+  // placeholder / title / alt
+  node.querySelectorAll && node.querySelectorAll('[placeholder],[title],[alt]').forEach(el => {
+    for (const a of ['placeholder', 'title', 'alt']) {
+      const v = el.getAttribute && el.getAttribute(a);
+      if (v && map[v] !== undefined) el.setAttribute(a, map[v]);
+    }
+  });
+}
+function applyLang(lang){
+  localStorage.setItem('sv_lang', lang);
+  document.documentElement.setAttribute('lang', lang === 'en' ? 'en' : 'zh-CN');
+  translateNodeText(document.body, lang === 'en');
+  const btn = document.getElementById('lang_toggle');
+  if (btn) btn.textContent = (lang === 'en') ? '中文' : 'EN';
+}
+function toggleLang(){ applyLang(i18nLang() === 'zh' ? 'en' : 'zh'); }
+
+// 动态文案拦截：confirm/alert 统一走 T()
+const _confirm = window.confirm;
+window.confirm = function(msg){ return _confirm.call(window, T(String(msg))); };
+const _alert = window.alert;
+window.alert = function(msg){ return _alert.call(window, T(String(msg))); };
+
+// 观察动态插入的内容（任务列表/模板卡片等 JS 渲染的节点）
+const _mo = new MutationObserver(mut => {
+  const en = i18nLang() === 'en';
+  if (!en) return;
+  for (const m of mut) m.addedNodes.forEach(n => { if (n.nodeType === 1) translateNodeText(n, true); });
+});
+document.addEventListener('DOMContentLoaded', () => {
+  _mo.observe(document.body, {childList: true, subtree: true});
+  // 语言按钮（插入 tabs 行末）
+  const tabs = document.querySelector('.tabs');
+  if (tabs) {
+    const b = document.createElement('div');
+    b.className = 'tab';
+    b.id = 'lang_toggle';
+    b.style.marginLeft = 'auto';
+    b.style.fontWeight = '600';
+    b.onclick = toggleLang;
+    b.textContent = (i18nLang() === 'en') ? '中文' : 'EN';
+    tabs.appendChild(b);
+  }
+  applyLang(i18nLang()); // 应用已保存语言
+});
+/* ================= i18n end ================= */
+
+</script>
 <script>
 const API=window.location.origin+'/api/v1';
 let selectedTemplate='',pollTimer=null,currentFilter=0,currentPage=1,modalTaskId=null;
