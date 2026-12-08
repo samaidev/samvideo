@@ -1,0 +1,172 @@
+name: Release
+
+# samvideo release.yml — 打 tag v* 自动构建全部平台产物并创建 GitHub Release，
+# 并镜像 HF/MS + 更新统一 catalog（ci/publish_channels.py，与 samcdp 同款链路）。
+#
+# 产物命名（固定名、不带版本号；版本看 release tag）：
+#   samvideo-windows-amd64.exe     Windows x64（rsrc 图标+版本元数据 CompanyName=samai.cc）
+#   samvideo-linux-amd64           Linux x64
+#   samvideo-darwin-amd64          macOS Intel
+#   samvideo-darwin-arm64           macOS Apple Silicon（无 CGO 交叉构建，托盘退化常驻）
+#   samvideo-darwin-arm64-cgo      macOS AS（Runner 上 CGO 原生构建，含托盘）
+#
+# Windows 构建 -H windowsgui（无黑窗，只剩托盘）；linux/darwin 交叉 CGO_ENABLED=0。
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GO_VERSION: "1.26.x"
+
+jobs:
+  build:
+    name: Build (${{ matrix.goos }}/${{ matrix.goarch }})
+    runs-on: ${{ matrix.runs-on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runs-on: ubuntu-22.04, goos: linux,   goarch: amd64, asset: samvideo-linux-amd64,       cgo: "0" }
+          - { runs-on: ubuntu-22.04, goos: windows, goarch: amd64, asset: samvideo-windows-amd64.exe, cgo: "0", gui: true }
+          - { runs-on: macos-15,     goos: darwin,  goarch: amd64, asset: samvideo-darwin-amd64,       cgo: "0" }
+          - { runs-on: macos-15,     goos: darwin,  goarch: arm64, asset: samvideo-darwin-arm64,       cgo: "0" }
+          - { runs-on: macos-15,     goos: darwin,  goarch: arm64, asset: samvideo-darwin-arm64-cgo,   cgo: "1" }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Windows icon + version metadata (rsrc)
+        if: matrix.goos == 'windows'
+        run: |
+          go install github.com/akavel/rsrc@v0.10.2
+          V="${GITHUB_REF_NAME#v}"
+          # version.rc: CompanyName=samai.cc 统一品牌（task manager / explorer 显示）
+          cat > version.rc <<EOF
+          1 VERSIONINFO
+          FILEVERSION     $(echo $V | tr '.' ',')
+          PRODUCTVERSION  $(echo $V | tr '.' ',')
+          FILEOS          VOS_NT_WINDOWS32
+          FILETYPE        VFT_APP
+          {
+            BLOCK "StringFileInfo"
+            {
+              BLOCK "040904b0"
+              {
+                VALUE "CompanyName",      "samai.cc"
+                VALUE "FileDescription",  "SamVideo"
+                VALUE "FileVersion",      "$V"
+                VALUE "InternalName",     "samvideo"
+                VALUE "LegalCopyright",   "Copyright (c) 2026 samai.cc"
+                VALUE "OriginalFilename", "samvideo-windows-amd64.exe"
+                VALUE "ProductName",      "SamVideo"
+                VALUE "ProductVersion",   "$V"
+              }
+            }
+            BLOCK "VarFileInfo"
+            {
+              VALUE "Translation", 0x409, 1200
+            }
+          }
+          1 ICON "cmd/samvideo/assets/tray/samvideo.ico"
+          EOF
+          rsrc -manifest cmd/samvideo/assets/tray/app.exe.manifest -arch amd64 -o rsrc_windows.syso || \
+          rsrc -ico cmd/samvideo/assets/tray/samvideo.ico -arch amd64 -o rsrc_windows.syso
+          ls -la rsrc_windows.syso || true
+
+      - name: Build
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: ${{ matrix.cgo }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          LDFLAGS=""
+          if [ "${{ matrix.goos }}" = "windows" ]; then
+            LDFLAGS="-H windowsgui"
+          fi
+          mkdir -p dist
+          go build -trimpath -ldflags "$LDFLAGS" -o "dist/${{ matrix.asset }}" ./cmd/samvideo
+          # syso 自动链接（同目录）：windows 构建目录放根下，go build 在仓根执行即可
+          ls -la dist/
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          retention-days: 7
+
+  release:
+    name: create GitHub Release
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+
+      - name: Create Release
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN || github.token }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "SamVideo v$V" \
+            --generate-notes \
+            assets/*
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+
+  mirror-catalog:
+    name: Mirror (HF/MS) + update catalog
+    needs: release
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: pip install huggingface_hub modelscope
+
+      - name: Fetch current catalog (single source of truth)
+        run: |
+          curl -fsSL -o catalog.json \
+            https://raw.githubusercontent.com/samaidev/samai-releases/main/catalog.json
+
+      - name: Mirror to HF/MS + update catalog
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          MS_TOKEN: ${{ secrets.MS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: |
+          python ci/publish_channels.py \
+            --dist assets --product samvideo --version "$GITHUB_REF_NAME" \
+            --repo samaidev/samvideo --gh-release-repo samaidev/samvideo \
+            --catalog catalog.json --glob "samvideo"
