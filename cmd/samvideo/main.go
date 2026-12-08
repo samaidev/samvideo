@@ -38,10 +38,15 @@ func main() {
 		cfg.ListenPort = *port
 	}
 
-	// 检查 FFmpeg
+	// 检查 FFmpeg。[ffmpeg-soft] 以前缺 ffmpeg 直接 os.Exit(1)：双击后窗口
+	// 一闪而过、什么都不显示（Linux 上尤其明显）。现在只告警并继续，UI 照常
+	// 打开，具体任务再按需报"请先安装 ffmpeg"。
+	ffmpegMissing := false
 	if err := utils.CheckFFmpeg(); err != nil {
-		fmt.Fprintf(os.Stderr, "ffmpeg not found: %v\n", err)
-		os.Exit(1)
+		ffmpegMissing = true
+		utils.LogWarn("ffmpeg not found: %v", err)
+		utils.LogWarn("视频合成/克隆相关功能暂不可用，请先安装 ffmpeg " +
+			"(Debian/Ubuntu: sudo apt install ffmpeg；macOS: brew install ffmpeg；Windows: winget install Gyan.FFmpeg)")
 	}
 
 	// 确保目录存在
@@ -61,6 +66,9 @@ func main() {
 	utils.LogInfo("subtitle_provider: %s", cfg.SubtitleProvider)
 	utils.LogInfo("storage: %s", cfg.StorageDir)
 	utils.LogInfo("web_ui: http://%s:%d/", cfg.ListenHost, cfg.ListenPort)
+	if ffmpegMissing {
+		utils.LogWarn("web_ui is up, but ffmpeg is missing — video features are disabled until it is installed")
+	}
 	utils.LogInfo("api_docs: http://%s:%d/ping", cfg.ListenHost, cfg.ListenPort)
 
 	// 启动 REST API
