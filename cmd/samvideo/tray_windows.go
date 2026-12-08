@@ -49,14 +49,11 @@ func onTrayReady() {
 
 	mOpen := systray.AddMenuItem(T("menu.open"), T("menu.open"))
 	mAutoStart = systray.AddMenuItem(T("menu.autostart"), T("menu.autostart"))
-	mAutoStart.Check()
 	if enabled, err := IsAutoStartEnabled(); err == nil && enabled {
 		mAutoStart.SetTitle(T("menu.autostartOn"))
 		mAutoStart.Check()
-		mAutoStart.SetChecked(true)
 	} else {
 		mAutoStart.Uncheck()
-		mAutoStart.SetChecked(false)
 	}
 	systray.AddSeparator()
 	mLang := systray.AddMenuItem(T("menu.lang"), T("menu.lang"))
@@ -76,11 +73,11 @@ func onTrayReady() {
 				}
 				if enabled {
 					mAutoStart.SetTitle(T("menu.autostartOn"))
-					mAutoStart.SetChecked(true)
+					mAutoStart.Check()
 					logTray(T("log.autostartOn"))
 				} else {
 					mAutoStart.SetTitle(T("menu.autostart"))
-					mAutoStart.SetChecked(false)
+					mAutoStart.Uncheck()
 					logTray(T("log.autostartOff"))
 				}
 			case <-mLang.ClickedCh:
